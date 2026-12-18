@@ -32,14 +32,17 @@ public class Main {
         () ->
             new NotificationService(new EmailSender())
                 .send(new NotificationRequest("not-an-email", "Hello")));
+
     expectIllegalArgument(
         () ->
             new NotificationService(new SmsSender())
                 .send(new NotificationRequest("+12345678901", "Hello")));
+
     expectIllegalArgument(
         () ->
             new NotificationService(new SmsSender())
                 .send(new NotificationRequest("+447123456789", "x".repeat(161))));
+
     expectIllegalArgument(
         () ->
             new NotificationService(new WhatsAppSender())
