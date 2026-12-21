@@ -2,7 +2,7 @@ package Inheritance.Question_2.src;
 
 public class GrandParent {
   private static final String STATIC_INITIALIZATION = initializeStaticVariable();
-
+  static final String companyName = "Google";
   static {
     System.out.println("[GrandParent] static initialization block");
   }
