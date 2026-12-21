@@ -1,46 +1,60 @@
 package Abstraction.Question_7.src.Interface;
 
+import java.math.BigDecimal;
+
 public abstract class FulfilmentOperation implements CheckoutOperation {
   private final String orderId;
   private final String customerName;
-  private final double orderAmount;
-  private String orderStatus = "PENDING";
+  private final BigDecimal orderAmount;
+  private FulfilmentStatus orderStatus = FulfilmentStatus.PENDING;
 
-  protected FulfilmentOperation(String orderId, String customerName, double orderAmount) {
+  protected FulfilmentOperation(
+      String orderId, String customerName, BigDecimal orderAmount) {
     if (orderId == null || orderId.isBlank()) {
       throw new IllegalArgumentException("Order ID must not be null or blank");
     }
     if (customerName == null || customerName.isBlank()) {
       throw new IllegalArgumentException("Customer name must not be null or blank");
     }
-    if (!Double.isFinite(orderAmount) || orderAmount < 0) {
-      throw new IllegalArgumentException("Order amount must be finite and non-negative");
+    if (orderAmount == null || orderAmount.signum() < 0) {
+      throw new IllegalArgumentException("Order amount must not be null or negative");
     }
     this.orderId = orderId;
     this.customerName = customerName;
     this.orderAmount = orderAmount;
   }
 
-  public abstract double calculateDeliveryFee();
+  public abstract BigDecimal calculateDeliveryFee();
 
-  public final double getTotalAmount() {
-    return orderAmount + calculateDeliveryFee();
+  public final BigDecimal getTotalAmount() {
+    return orderAmount.add(calculateDeliveryFee());
   }
 
   @Override
   public final void processOrder() {
-    if (!"PENDING".equals(orderStatus)) {
+    if (orderStatus != FulfilmentStatus.PENDING) {
       throw new IllegalStateException("Only pending orders can be processed");
     }
-    orderStatus = "PROCESSING";
+    orderStatus = FulfilmentStatus.PROCESSING;
+  }
+
+  @Override
+  public final void completeOrder() {
+    if (orderStatus != FulfilmentStatus.PROCESSING) {
+      throw new IllegalStateException("Only processing orders can be completed");
+    }
+    orderStatus = FulfilmentStatus.COMPLETED;
   }
 
   @Override
   public final void cancelOrder() {
-    if ("CANCELLED".equals(orderStatus)) {
+    if (orderStatus == FulfilmentStatus.COMPLETED) {
+      throw new IllegalStateException("Completed orders cannot be cancelled");
+    }
+    if (orderStatus == FulfilmentStatus.CANCELLED) {
       throw new IllegalStateException("Order is already cancelled");
     }
-    orderStatus = "CANCELLED";
+    orderStatus = FulfilmentStatus.CANCELLED;
   }
 
   public final String getOrderId() {
@@ -51,11 +65,11 @@ public abstract class FulfilmentOperation implements CheckoutOperation {
     return customerName;
   }
 
-  public final double getOrderAmount() {
+  public final BigDecimal getOrderAmount() {
     return orderAmount;
   }
 
-  public final String getOrderStatus() {
+  public final FulfilmentStatus getOrderStatus() {
     return orderStatus;
   }
 }
