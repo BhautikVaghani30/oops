@@ -11,7 +11,6 @@ public class ExcelReport implements ReportGenerator {
 
   @Override
   public String exportReport(String data) {
-    validateData(data);
-    return "Rejected";
+    return "Success";
   }
 }

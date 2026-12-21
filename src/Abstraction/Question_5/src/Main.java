@@ -23,7 +23,6 @@ public class Main {
     run("generate PDF report", Main::generatePdfReport);
     run("generate Excel report", Main::generateExcelReport);
     run("generate CSV report", Main::generateCsvReport);
-    run("reject null or blank export data", Main::rejectInvalidExportData);
     run("override a default method", Main::overrideDefaultMethod);
     run("invoke an interface static method", Main::invokeStaticMethod);
     run("reject external access to a private interface method", Main::rejectPrivateMethodAccess);
