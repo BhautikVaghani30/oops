@@ -23,6 +23,7 @@ public class Main {
     run("generate PDF report", Main::generatePdfReport);
     run("generate Excel report", Main::generateExcelReport);
     run("generate CSV report", Main::generateCsvReport);
+    run("reject null or blank export data", Main::rejectInvalidExportData);
     run("override a default method", Main::overrideDefaultMethod);
     run("invoke an interface static method", Main::invokeStaticMethod);
     run("reject external access to a private interface method", Main::rejectPrivateMethodAccess);
@@ -31,32 +32,34 @@ public class Main {
   }
 
   private static void generatePdfReport() {
-    check("Success".equals(new PDFReport().generateReport("PDF")));
+    check("PDF Report: Quarterly sales".equals(new PDFReport().generateReport("Quarterly sales")));
   }
 
   private static void generateExcelReport() {
-    check("Success".equals(new ExcelReport().generateReport("PDF")));
+    check(
+        "Excel Report: Quarterly sales"
+            .equals(new ExcelReport().generateReport("Quarterly sales")));
   }
 
   private static void generateCsvReport() {
-    check("Success".equals(new CSVReport().generateReport("PDF")));
+    check("CSV Report: Quarterly sales".equals(new CSVReport().generateReport("Quarterly sales")));
   }
 
   private static void rejectInvalidExportData() {
-    List<ReportGenerator> reports =
-        List.of(new PDFReport(), new ExcelReport(), new CSVReport());
+    List<ReportGenerator> reports = List.of(new PDFReport(), new ExcelReport(), new CSVReport());
     for (ReportGenerator report : reports) {
-      check("Rejected".equals(report.exportReport(null)));
-      check("Rejected".equals(report.exportReport("  ")));
+      expectIllegalArgument(() -> report.exportReport(null));
+      expectIllegalArgument(() -> report.exportReport("  "));
     }
   }
 
   private static void overrideDefaultMethod() {
-    check("Success".equals(new ExcelReport().exportReport("PDF")));
+    check(
+        "Excel Report: Quarterly sales".equals(new ExcelReport().exportReport("Quarterly sales")));
   }
 
   private static void invokeStaticMethod() {
-    check(ReportGenerator.getSupportedFormats().contains("PDF"));
+    check(ReportGenerator.getSupportedFormats().containsAll(List.of("PDF", "EXCEL", "CSV")));
   }
 
   private static void rejectPrivateMethodAccess() {
@@ -68,10 +71,11 @@ public class Main {
     String source =
         "import Abstraction.Question_5.src.Interface.ReportGenerator;\n"
             + "class PrivateMethodAccessProbe {\n"
-            + "  String format = ReportGenerator.normalizeFormat(\"PDF\");\n"
+            + "  void access(ReportGenerator report) { report.validateData(\"data\"); }\n"
             + "}\n";
     SimpleJavaFileObject sourceFile =
-        new SimpleJavaFileObject(URI.create("string:///PrivateMethodAccessProbe.java"),
+        new SimpleJavaFileObject(
+            URI.create("string:///PrivateMethodAccessProbe.java"),
             SimpleJavaFileObject.Kind.SOURCE) {
           @Override
           public CharSequence getCharContent(boolean ignoreEncodingErrors) {
@@ -86,7 +90,8 @@ public class Main {
           compiler.getStandardFileManager(diagnostics, Locale.ROOT, null)) {
         boolean compiled =
             Boolean.TRUE.equals(
-                compiler.getTask(
+                compiler
+                    .getTask(
                         null,
                         fileManager,
                         diagnostics,
@@ -103,7 +108,7 @@ public class Main {
             diagnostics.getDiagnostics().stream()
                 .filter(diagnostic -> diagnostic.getKind() == Diagnostic.Kind.ERROR)
                 .map(diagnostic -> diagnostic.getMessage(Locale.ROOT))
-                .anyMatch(message -> message.contains("private access"));
+                .anyMatch(message -> message.contains("validateData"));
         check(!compiled && privateAccessError);
       } finally {
         Files.deleteIfExists(outputDirectory.resolve("PrivateMethodAccessProbe.class"));
@@ -115,10 +120,12 @@ public class Main {
   }
 
   private static void processReportsAsList() {
-    List<ReportGenerator> reports =
-        List.of(new PDFReport(), new ExcelReport(), new CSVReport());
+    List<ReportGenerator> reports = List.of(new PDFReport(), new ExcelReport(), new CSVReport());
+
     for (ReportGenerator report : reports) {
-      check("Success".equals(report.generateReport("PDF")));
+      String result = report.exportReport("Monthly sales: 5000");
+      check(result.contains("Report: Monthly sales: 5000"));
+      System.out.println(result);
     }
   }
 
@@ -131,5 +138,14 @@ public class Main {
     if (!condition) {
       throw new AssertionError("Test failed");
     }
+  }
+
+  private static void expectIllegalArgument(Runnable action) {
+    try {
+      action.run();
+    } catch (IllegalArgumentException expected) {
+      return;
+    }
+    throw new AssertionError("Expected IllegalArgumentException");
   }
 }

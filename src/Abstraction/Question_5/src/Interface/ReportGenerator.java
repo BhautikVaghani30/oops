@@ -1,45 +1,39 @@
 package Abstraction.Question_5.src.Interface;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface ReportGenerator {
 
-  String generateReport(String data);
+    String generateReport(String data);
 
-  default String exportReport(String data) {
-    return "Rejected";
-  }
+    String getFormat();
 
-  static List<String> getSupportedFormats() {
-    return List.of("PDF", "PNG", "JPG", "JPE");
-  }
+    default String exportReport(String data) {
+        validateData(data);
 
-  private static String normalizeFormat(String format) {
-    return format.toUpperCase();
-  }
+        if (!isValidFormat(getFormat())) {
+            throw new IllegalArgumentException("Unsupported format");
+        }
 
-  default void validateData(String data) {
-    if (data == null || data.isBlank()) {
-      throw new IllegalArgumentException("data is null or blank");
+        return generateReport(data);
     }
-    isValidFormat(data);
-  }
 
-  private static void isValidFormat(String format) {
-    if (format == null || format.isBlank()) {
-      throw new IllegalArgumentException("format is null or blank");
+    static List<String> getSupportedFormats() {
+        return List.of("PDF", "EXCEL", "CSV");
     }
-    Optional.of(format)
-        .map(ReportGenerator::normalizeFormat)
-        .ifPresentOrElse(
-            result -> {
-              if (!getSupportedFormats().contains(result)) {
-                throw new IllegalArgumentException("format is not supported");
-              }
-            },
-            () -> {
-              System.out.println("Invalid format: " + format);
-            });
-  }
+
+    private void validateData(String data) {
+        if (data == null || data.isBlank()) {
+            throw new IllegalArgumentException("Invalid report data");
+        }
+    }
+
+    private static boolean isValidFormat(String format) {
+        return getSupportedFormats().contains(format);
+    }
+
+    default String validatedData(String data) {
+        validateData(data);
+        return data;
+    }
 }
