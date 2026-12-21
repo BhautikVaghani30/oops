@@ -1,9 +1,7 @@
 package Inheritance.Question_1.src;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.Period;
 
 public class Contract extends Employee {
   private final BigDecimal hourlyRate;
@@ -32,26 +30,13 @@ public class Contract extends Employee {
   @Override
   public BigDecimal calculateSalary() {
     BigDecimal payout = hourlyRate.multiply(hoursWorked);
-    if (calculateYearsOfService() >= 3) {
-      return payout.add(getLoyalty(payout));
-    }
-    return payout;
+    return payout.add(getLoyalty(payout));
   }
 
   @Override
   public void displayEmployeeDetails() {
-    System.out.println("Employee ID: " + getEmployeeId());
-    System.out.println("Name: " + getName());
-    System.out.println("Joining date: " + getJoiningDate());
-    System.out.println("Department: " + getDepartment());
+    super.displayEmployeeDetails();
     System.out.println("Hourly rate: " + hourlyRate.toPlainString());
     System.out.println("Hours worked: " + hoursWorked.toPlainString());
-    System.out.println("Monthly salary: " + calculateSalary().toPlainString());
-    System.out.println("Years of service: " + calculateYearsOfService());
-  }
-
-  @Override
-  public int calculateYearsOfService() {
-    return Period.between(this.getJoiningDate(), LocalDate.now()).getYears();
   }
 }
