@@ -23,8 +23,8 @@ public class Developer extends Employee {
     System.out.println(this.salary); // A: Compiles; this is a Developer.
     System.out.println(super.salary); // B: Compiles; protected superclass member.
 
-    // System.out.println(emp.salary); // C: Does not compile; reference type is Employee.
+//     System.out.println(emp.salary); // C: Does not compile; reference type is Employee.
     System.out.println(dev.salary); // D: Compiles; reference type is Developer.
-    // System.out.println(ref.salary); // E: Does not compile; reference type is Employee.
+//     System.out.println(ref.salary); // E: Does not compile; reference type is Employee.
   }
 }
