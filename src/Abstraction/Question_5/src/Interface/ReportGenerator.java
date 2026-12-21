@@ -23,9 +23,10 @@ public interface ReportGenerator {
     if (data == null || data.isBlank()) {
       throw new IllegalArgumentException("data is null or blank");
     }
+    isValidFormat(data);
   }
 
-  default void isValidFormat(String format) {
+  private static void isValidFormat(String format) {
     if (format == null || format.isBlank()) {
       throw new IllegalArgumentException("format is null or blank");
     }

@@ -6,17 +6,12 @@ public class ExcelReport implements ReportGenerator {
   @Override
   public String generateReport(String data) {
     validateData(data);
-    isValidFormat(data);
     return "Success";
   }
 
   @Override
   public String exportReport(String data) {
-    if (data == null || data.isBlank()) {
-      return "Rejected";
-    }
     validateData(data);
-    isValidFormat(data);
-    return "Success";
+    return "Rejected";
   }
 }

@@ -6,7 +6,6 @@ public class CSVReport implements ReportGenerator {
   @Override
   public String generateReport(String data) {
     validateData(data);
-    isValidFormat(data);
     return "Success";
   }
 }
