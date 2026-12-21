@@ -1,4 +1,4 @@
-package Abstraction.Question_4.test;
+package Abstraction.Question_4.src;
 
 import Abstraction.Question_4.src.impl.AzureStorage;
 import Abstraction.Question_4.src.impl.GCPStorage;
@@ -7,25 +7,25 @@ import Abstraction.Question_4.src.impl.S3Storage;
 import Abstraction.Question_4.src.service.DocumentService;
 import Abstraction.Question_4.src.service.FileStorageService;
 
+import java.util.Arrays;
 import java.util.NoSuchElementException;
 
-public class StorageSystemTest {
-  private static int passed;
-
+public class Main {
   public static void main(String[] args) {
-    run("upload a valid file", StorageSystemTest::uploadValidFile);
-    run("download a stored file", StorageSystemTest::downloadStoredFile);
-    run("delete an existing file", StorageSystemTest::deleteExistingFile);
-    run("check whether a file exists", StorageSystemTest::checkFileExists);
-    run("reject a duplicate without replacing the file", StorageSystemTest::rejectDuplicate);
-    run("reject null or empty content", StorageSystemTest::rejectInvalidContent);
-    run("enforce each provider's file-size limit", StorageSystemTest::enforceSizeLimits);
-    run("reject downloading a nonexistent file", StorageSystemTest::rejectMissingDownload);
-    run("reject deleting a nonexistent file", StorageSystemTest::rejectMissingDelete);
-    run("copy content on upload", StorageSystemTest::copyUploadedContent);
-    run("copy content on download", StorageSystemTest::copyDownloadedContent);
-    run("add Azure without changing DocumentService", StorageSystemTest::useAzureStorage);
-    System.out.println(passed + "/12 tests passed");
+    run("upload a valid file", Main::uploadValidFile);
+    run("download a stored file", Main::downloadStoredFile);
+    run("delete an existing file", Main::deleteExistingFile);
+    run("check whether a file exists", Main::checkFileExists);
+    run("reject a duplicate without replacing the file", Main::rejectDuplicate);
+    run("reject null or empty content", Main::rejectInvalidContent);
+    run("enforce each provider's file-size limit", Main::enforceSizeLimits);
+    run("reject downloading a nonexistent file", Main::rejectMissingDownload);
+    run("reject deleting a nonexistent file", Main::rejectMissingDelete);
+    run("copy content on upload", Main::copyUploadedContent);
+    run("copy content on download", Main::copyDownloadedContent);
+    run("keep provider and instance storage separate", Main::keepStorageSeparate);
+    run("add Azure without changing DocumentService", Main::useAzureStorage);
+    System.out.println("All 13 test scenarios passed.");
   }
 
   private static void uploadValidFile() {
@@ -38,7 +38,7 @@ public class StorageSystemTest {
     DocumentService documents = new DocumentService(new LocalStorage());
     byte[] expected = {1, 2, 3};
     documents.upload("notes.txt", expected);
-    check(java.util.Arrays.equals(expected, documents.download("notes.txt")),
+    check(Arrays.equals(expected, documents.download("notes.txt")),
         "Downloaded bytes should match uploaded bytes");
   }
 
@@ -101,7 +101,8 @@ public class StorageSystemTest {
     byte[] content = {1};
     documents.upload("notes.txt", content);
     content[0] = 2;
-    check(documents.download("notes.txt")[0] == 1, "Changing source array must not change stored data");
+    check(documents.download("notes.txt")[0] == 1,
+        "Changing source array must not change stored data");
   }
 
   private static void copyDownloadedContent() {
@@ -109,29 +110,49 @@ public class StorageSystemTest {
     documents.upload("notes.txt", new byte[] {1});
     byte[] downloaded = documents.download("notes.txt");
     downloaded[0] = 2;
-    check(documents.download("notes.txt")[0] == 1, "Changing returned array must not change stored data");
+    check(documents.download("notes.txt")[0] == 1,
+        "Changing returned array must not change stored data");
+  }
+
+  private static void keepStorageSeparate() {
+    DocumentService firstS3 = new DocumentService(new S3Storage());
+    DocumentService secondS3 = new DocumentService(new S3Storage());
+    DocumentService local = new DocumentService(new LocalStorage());
+
+    firstS3.upload("same-name.txt", new byte[] {1});
+    secondS3.upload("same-name.txt", new byte[] {2});
+    local.upload("same-name.txt", new byte[] {3});
+
+    check(firstS3.download("same-name.txt")[0] == 1,
+        "First S3 instance should keep its own data");
+    check(secondS3.download("same-name.txt")[0] == 2,
+        "Second S3 instance should keep its own data");
+    check(local.download("same-name.txt")[0] == 3,
+        "Local storage should keep its own data");
   }
 
   private static void useAzureStorage() {
     DocumentService documents = new DocumentService(new AzureStorage());
     documents.upload("azure.txt", new byte[] {1});
-    check(documents.download("azure.txt")[0] == 1, "DocumentService should work with AzureStorage");
+    check(documents.download("azure.txt")[0] == 1,
+        "DocumentService should work with AzureStorage");
   }
 
   private static void run(String name, Runnable test) {
     test.run();
-    passed++;
     System.out.println("PASS: " + name);
   }
 
-  private static <T extends Throwable> void expectThrows(Class<T> expected, Runnable action) {
+  private static void expectThrows(
+      Class<? extends RuntimeException> expected, Runnable action) {
     try {
       action.run();
-    } catch (Throwable actual) {
+    } catch (RuntimeException actual) {
       if (expected.isInstance(actual)) {
         return;
       }
-      throw new AssertionError("Expected " + expected.getSimpleName() + " but got " + actual, actual);
+      throw new AssertionError(
+          "Expected " + expected.getSimpleName() + " but got " + actual, actual);
     }
     throw new AssertionError("Expected " + expected.getSimpleName() + " to be thrown");
   }
